@@ -19,6 +19,16 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 app = Flask(__name__)
 
+# ✅ Trang chủ - kiểm tra API hoạt động
+@app.route('/')
+def home():
+    return jsonify({
+        "message": "🚀 API buff like Free Fire đang hoạt động!",
+        "usage": "/like?uid=<uid>&server=<server>",
+        "example": "/like?uid=391089703&server=VN"
+    })
+
+
 def load_tokens(server):
     """Load tokens from JSON file for the specified server."""
     try:
@@ -29,6 +39,7 @@ def load_tokens(server):
     except Exception as e:
         print(f"Error loading tokens for server {server}: {str(e)}")
         return []
+
 
 def get_headers(token, host=None):
     headers = {
@@ -46,6 +57,7 @@ def get_headers(token, host=None):
         headers["Host"] = host
     return headers
 
+
 def encrypt_message(data):
     try:
         cipher = AES.new(b'Yg&tc%DEuh6%Zc^8', AES.MODE_CBC, b'6oyZDr22E3ychjM%')
@@ -53,6 +65,7 @@ def encrypt_message(data):
     except Exception as e:
         print(f"Encryption error: {str(e)}")
         return None
+
 
 def create_uid(uid):
     try:
@@ -63,10 +76,12 @@ def create_uid(uid):
         print(f"Error creating UID: {str(e)}")
         return None
 
+
 def create_like(uid, region):
     m = like_pb2.like()
     m.uid, m.region = int(uid), region
     return m.SerializeToString()
+
 
 async def send(token, url, data):
     headers = get_headers(token)
@@ -74,10 +89,12 @@ async def send(token, url, data):
         async with s.post(url, data=bytes.fromhex(data), headers=headers) as r:
             return await r.text() if r.status == 200 else None
 
+
 async def multi(uid, server, url):
     enc = encrypt_message(create_like(uid, server))
     tokens = load_tokens(server)
     return await asyncio.gather(*[send(tokens[i % len(tokens)]['token'], url, enc) for i in range(105)])
+
 
 def get_info_like(enc, server, token):
     r = requests.post(
@@ -90,6 +107,7 @@ def get_info_like(enc, server, token):
         return p
     except DecodeError:
         return None
+
 
 @app.route("/like")
 def like():
@@ -127,5 +145,7 @@ def like():
         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     })
 
+
 if __name__ == "__main__":
-    app.run(debug=True, use_reloader=False)
+    # ✅ Khi chạy cục bộ
+    app.run(host="0.0.0.0", port=10000, debug=True, use_reloader=False)
